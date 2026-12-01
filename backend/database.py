@@ -14,7 +14,7 @@ _client: Optional[MongoClient] = None
 _database: Optional[Database] = None
 _connection_error: Optional[str] = None
 _last_failure_time: float = 0
-_RECONNECT_INTERVAL: float = 30.0  # seconds between reconnect attempts
+_RECONNECT_INTERVAL: float = 5.0  # seconds between reconnect attempts
 
 
 class DatabaseUnavailable(RuntimeError):
@@ -27,7 +27,7 @@ def initialize_database(app) -> bool:
     try:
         uri = app.config.get("MONGODB_URI", "mongodb://localhost:27017/")
         db_name = app.config.get("MONGODB_DATABASE", "cinesuggest_ai")
-        timeout = app.config.get("MONGODB_TIMEOUT_MS", 5000)
+        timeout = app.config.get("MONGODB_TIMEOUT_MS", 7500)
 
         _client = MongoClient(
             uri,
@@ -38,6 +38,7 @@ def initialize_database(app) -> bool:
         _database = _client[db_name]
         try:
             _database.movies.create_index([("normalized_title", ASCENDING)], unique=True)
+            _database.users.create_index([("email", ASCENDING)], unique=True)
         except Exception:
             pass
         _connection_error = None
@@ -48,7 +49,7 @@ def initialize_database(app) -> bool:
         _client = None
         _database = None
         _last_failure_time = time.time()
-        _connection_error = "The movie database is currently unavailable."
+        _connection_error = "The movie database is currently reconnecting."
         print(f"[MongoDB] Connection failed: {exc}", flush=True)
         return False
 
@@ -72,6 +73,10 @@ def get_database() -> Database:
 
 def get_movies_collection() -> Collection:
     return get_database().movies
+
+
+def get_users_collection() -> Collection:
+    return get_database().users
 
 
 def is_database_available() -> bool:

@@ -97,13 +97,17 @@ def _catalog_fallback_recommendations(preferences: dict[str, Any]) -> dict[str, 
     all_movies = list_movies(limit=100)
     selected_raw = preferences.get("selected_movies") or []
     selected_set = {m.lower().strip() for m in selected_raw if m}
+    watch_history_raw = preferences.get("watch_history") or []
+    watch_history_set = {m.lower().strip() for m in watch_history_raw if m}
+    watched_genres_raw = preferences.get("watch_history_genres") or []
     preferred_genre = (preferences.get("genre") or "").lower().strip()
     preferred_lang = (preferences.get("language") or "").lower().strip()
 
-    liked_genres = set()
+    liked_genres = set(g.lower() for g in watched_genres_raw if g)
     liked_directors = set()
     for m in all_movies:
-        if m.get("title", "").lower().strip() in selected_set:
+        title_lower = m.get("title", "").lower().strip()
+        if title_lower in selected_set or title_lower in watch_history_set:
             liked_genres.update(g.lower() for g in m.get("genres", []))
             if m.get("director"):
                 liked_directors.add(m.get("director", "").lower())
@@ -114,7 +118,8 @@ def _catalog_fallback_recommendations(preferences: dict[str, Any]) -> dict[str, 
     scored = []
     for m in all_movies:
         title = m.get("title", "")
-        if title.lower().strip() in selected_set:
+        title_clean = title.lower().strip()
+        if title_clean in selected_set or title_clean in watch_history_set:
             continue
         score = 0
         reasons = []
@@ -123,7 +128,7 @@ def _catalog_fallback_recommendations(preferences: dict[str, Any]) -> dict[str, 
         overlap = set(m_genres).intersection(liked_genres)
         if overlap:
             score += len(overlap) * 3
-            reasons.append(f"shares {' & '.join(list(overlap)[:2]).title()} themes")
+            reasons.append(f"matches your favorite {', '.join(list(overlap)[:2]).title()} genre")
 
         if m.get("director") and m.get("director", "").lower() in liked_directors:
             score += 4
@@ -144,9 +149,9 @@ def _catalog_fallback_recommendations(preferences: dict[str, Any]) -> dict[str, 
     for score, m, reasons in top_picks:
         pct = min(99, max(84, int(78 + score * 2.2)))
         reason_text = (
-            f"Matches your taste: {', '.join(reasons)} with an acclaimed IMDb score of {m.get('rating', '8.0')}."
+            f"Recommended based on your watch history: {', '.join(reasons)} with a {m.get('rating', '8.0')} IMDb rating."
             if reasons
-            else f"Acclaimed {', '.join(m.get('genres', ['movie'])[:2])} film that fits your selected viewing style."
+            else f"Acclaimed {', '.join(m.get('genres', ['movie'])[:2])} film matching your viewing habits."
         )
         recommendations.append({
             "title": m.get("title", "Movie"),
@@ -157,7 +162,19 @@ def _catalog_fallback_recommendations(preferences: dict[str, Any]) -> dict[str, 
             "reason": reason_text,
         })
 
-    if selected_raw:
+    if len(recommendations) < 3:
+        defaults = [
+            {"title": "Interstellar", "year": "2014", "genre": "Sci-Fi, Drama", "language": "English", "match_score": "98% Match", "reason": "Celebrated epic exploring deep human connection and cosmic wonder."},
+            {"title": "Inception", "year": "2010", "genre": "Sci-Fi, Action", "language": "English", "match_score": "96% Match", "reason": "Masterpiece with mind-bending architecture, emotional depth, and high stakes."},
+            {"title": "The Dark Knight", "year": "2008", "genre": "Action, Crime", "language": "English", "match_score": "95% Match", "reason": "Critically acclaimed cinema triumph with iconic tension and character psychology."},
+        ]
+        for d in defaults:
+            if len(recommendations) < 3 and not any(r["title"].lower() == d["title"].lower() for r in recommendations):
+                recommendations.append(d)
+
+    if watched_genres_raw:
+        summary_text = f"Based on your watch history dominated by {', '.join(watched_genres_raw[:3])}, you enjoy compelling narratives with great storytelling momentum and high production craft."
+    elif selected_raw:
         summary_text = (
             f"Based on your appreciation of {', '.join(selected_raw[:3])}, you love immersive stories "
             f"with sharp emotional stakes, compelling character journeys, and acclaimed cinematic direction."
@@ -173,42 +190,54 @@ def get_recommendations(preferences: dict[str, Any]) -> dict[str, Any]:
         return _catalog_fallback_recommendations(preferences)
 
     selected_movies = preferences.get("selected_movies") or []
+    watch_history = preferences.get("watch_history") or []
+    watch_history_genres = preferences.get("watch_history_genres") or []
+
+    context_lines = []
+    if watch_history:
+        context_lines.append(f"User's Watch History (titles they have watched): {', '.join(watch_history[:12])}.")
+    if watch_history_genres:
+        context_lines.append(f"Top Genres from User's Watch History: {', '.join(watch_history_genres[:6])}.")
     if selected_movies:
-        movie_context = f"The user specifically LOVES and has selected these movies: {', '.join(selected_movies)}."
+        context_lines.append(f"Specific movies user loves and selected: {', '.join(selected_movies)}.")
+
+    if not context_lines:
+        context_str = "The user has not logged past movies or genres yet."
     else:
-        movie_context = "The user has not selected specific past movies, but has the following preferences."
+        context_str = "\n".join(context_lines)
 
     prompt = f"""You are an elite cinema taste-matcher and movie recommendation assistant.
+Your goal is to suggest movies or TV series tailored to the user's Watch History, favorite genres, and cinematic taste.
 
-{movie_context}
+{context_str}
 
-User preferences:
+User Preferences:
 - Mood: {preferences.get('mood', 'Any')}
-- Preferred genre: {preferences.get('genre', 'Any')}
-- Preferred language: {preferences.get('language', 'Any')}
-- Custom details: {preferences.get('request', 'None')}
+- Preferred Genre Focus: {preferences.get('genre', 'Match my watch history genres')}
+- Preferred Language: {preferences.get('language', 'Any')}
+- Custom Notes: {preferences.get('request', 'None')}
 
 Task:
-1. Briefly analyze why the user loves these movies (themes, tone, pacing, emotions) in 1 sentence for 'taste_summary'.
-2. Recommend exactly three real movies that match their taste.
-3. For each movie, explain how it connects to the movies they like.
+1. Provide a 1-sentence 'taste_summary' analyzing their taste based on the genres and titles in their watch history.
+2. Recommend exactly three real movies or TV series that cater to the genres they watch most often. Do not recommend titles they have already watched.
+3. For each recommendation, explain how it connects to the genres and titles in their watch history (under 30 words).
 
 Return ONLY valid JSON in this exact structure:
 {{
-  "taste_summary": "1 sentence analyzing what makes them love movies.",
+  "taste_summary": "1 sentence analyzing what makes them love movies based on their watch history genres.",
   "recommendations": [
     {{
-      "title": "Movie title",
+      "title": "Movie or Series title",
       "year": "Release year",
       "genre": "Main genres",
       "language": "Main language",
       "match_score": "98% Match",
-      "reason": "Specific reason connecting this movie to what they like (under 30 words)."
+      "reason": "Specific reason connecting this movie to their watch history genres (under 30 words)."
     }}
   ]
 }}
 
-Rules: exactly 3 recommendations; real movies only; each reason under 30 words; no markdown outside JSON."""
+Rules: exactly 3 recommendations; real movies/series only; each reason under 30 words; no markdown outside JSON."""
 
     try:
         client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=Config.OPENROUTER_API_KEY)
@@ -216,7 +245,7 @@ Rules: exactly 3 recommendations; real movies only; each reason under 30 words; 
             model=Config.OPENROUTER_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.4,
-            max_tokens=900,
+            max_tokens=1500,
             response_format={"type": "json_object"},
             extra_headers={"HTTP-Referer": Config.APP_URL, "X-Title": Config.APP_NAME},
             timeout=Config.AI_TIMEOUT_SECONDS,

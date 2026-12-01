@@ -3,43 +3,157 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d13">
-  <meta name="description" content="Discover movies, search Wikipedia live, watch trailers, and get intelligent AI recommendations and spoiler-free summaries.">
-  <title>{{ app_name }} — Smart Movie Discovery</title>
+  <meta name="theme-color" content="#101216">
+  <meta name="description" content="Search any movie or series, save your favorites, read spoiler-free overviews, and get personalized watch recommendations.">
+  <title>CinePass — Discover What to Watch Next</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <div class="ambient-glow ambient-1" aria-hidden="true"></div>
-  <div class="ambient-glow ambient-2" aria-hidden="true"></div>
+  <!-- Start Page: Full-Screen Sign In with Live Movie Photos Background -->
+  <section id="auth-landing" class="auth-landing" {% if is_authenticated %}hidden{% endif %} aria-label="Sign in to CinePass">
+    <div id="auth-backdrop-wall" class="auth-backdrop-wall" aria-hidden="true"></div>
+    <div class="auth-backdrop-scrim" aria-hidden="true"></div>
+
+    <div class="auth-landing-center">
+      <div class="auth-landing-card">
+        <div class="auth-header">
+          <div class="auth-brand-row">
+            <span class="brand-badge">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v3h2V5H4zm0 5v4h2v-4H4zm0 6v3h2v-3H4zm14-11h-2v3h2V5zm0 5h-2v4h2v-4zm0 6h-2v3h2v-3zM8 5v14h8V5H8z"/>
+              </svg>
+            </span>
+            <span class="brand-text">CinePass</span>
+          </div>
+          <p class="auth-subtitle">Save your personal watchlist, track what you love, and get tailored movie &amp; series picks.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab-btn active" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" id="tab-register" class="auth-tab-btn" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <!-- Sign In Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <label class="form-control">
+            <span class="form-label">Email Address</span>
+            <input type="email" id="login-email" name="email" placeholder="name@example.com" autocomplete="email" required>
+          </label>
+          <label class="form-control">
+            <span class="form-label">Password</span>
+            <input type="password" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+          </label>
+          <p id="login-status" class="status-msg" role="status" aria-live="polite"></p>
+          <button type="submit" id="login-submit-btn" class="btn-primary full-width">
+            <span>Sign In</span>
+          </button>
+          <p class="auth-switch-text">
+            New here? <button type="button" class="btn-text-link" id="switch-to-register">Create an account</button>
+          </p>
+        </form>
+
+        <!-- Create Account Form -->
+        <form id="register-form" class="auth-form" hidden novalidate>
+          <label class="form-control">
+            <span class="form-label">Full Name</span>
+            <input type="text" id="register-name" name="name" placeholder="e.g. Alex Morgan" autocomplete="name" minlength="2" required>
+          </label>
+          <label class="form-control">
+            <span class="form-label">Email Address</span>
+            <input type="email" id="register-email" name="email" placeholder="name@example.com" autocomplete="email" required>
+          </label>
+          <label class="form-control">
+            <span class="form-label">Password</span>
+            <input type="password" id="register-password" name="password" placeholder="At least 6 characters" autocomplete="new-password" minlength="6" required>
+          </label>
+          <p id="register-status" class="status-msg" role="status" aria-live="polite"></p>
+          <button type="submit" id="register-submit-btn" class="btn-primary full-width">
+            <span>Create Account</span>
+          </button>
+          <p class="auth-switch-text">
+            Already have an account? <button type="button" class="btn-text-link" id="switch-to-login">Sign in</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Logged-In Application Shell -->
+  <div id="app-shell" class="app-shell" {% if not is_authenticated %}hidden{% endif %}>
+  <div class="top-vignette" aria-hidden="true"></div>
 
   <!-- Header -->
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="CineSuggest AI home">
+      <a class="brand" href="#top" aria-label="CinePass home">
         <span class="brand-badge">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
             <path d="M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v3h2V5H4zm0 5v4h2v-4H4zm0 6v3h2v-3H4zm14-11h-2v3h2V5zm0 5h-2v4h2v-4zm0 6h-2v3h2v-3zM8 5v14h8V5H8z"/>
           </svg>
         </span>
-        <span class="brand-text">CineSuggest <b>AI</b></span>
+        <span class="brand-text">CinePass</span>
       </a>
 
       <nav class="nav-links">
-        <a href="#library-section" class="nav-link">Library</a>
-        <a href="#curator-section" class="nav-link">AI Curator</a>
-        <button id="nav-watchlist-btn" class="watchlist-nav-pill" type="button" title="View bookmarked movies">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <a href="#library-section" class="nav-link">My Library</a>
+        <a href="#curator-section" class="nav-link">For You</a>
+        <button id="nav-watchlist-btn" class="watchlist-nav-pill" type="button" title="View saved watchlist">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
           </svg>
           <span>Watchlist</span>
           <span id="nav-watchlist-count" class="badge">0</span>
         </button>
-        <div class="ai-status-indicator" title="AI recommendation and summary service status">
-          <span class="status-dot"></span>
-          <span id="ai-status-text">AI Ready</span>
+
+        <!-- User Authentication & Profile -->
+        <button id="auth-open-btn" class="btn-auth-nav" type="button" title="Sign in or create an account">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Sign In</span>
+        </button>
+
+        <div id="user-profile-menu" class="user-profile-menu" hidden>
+          <button id="user-profile-btn" class="user-profile-btn" type="button" aria-expanded="false" title="Account menu">
+            <span class="user-avatar" id="user-avatar-initials">U</span>
+            <span class="user-name" id="user-display-name">User</span>
+            <svg class="dropdown-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div id="user-dropdown" class="user-dropdown" hidden>
+            <div class="user-dropdown-header">
+              <strong id="dropdown-full-name">User Name</strong>
+              <span id="dropdown-email" class="dropdown-email">user@example.com</span>
+            </div>
+            <div class="user-dropdown-divider"></div>
+            <button type="button" id="dropdown-watchlist-btn" class="dropdown-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+              <span>My Watchlist</span>
+              <span id="dropdown-watchlist-count" class="badge">0</span>
+            </button>
+            <button type="button" id="dropdown-taste-btn" class="dropdown-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+              <span>My Taste Preferences</span>
+            </button>
+            <div class="user-dropdown-divider"></div>
+            <button type="button" id="auth-logout-btn" class="dropdown-item logout-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       </nav>
     </div>
@@ -49,18 +163,16 @@
     <!-- Hero Section -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-container">
-        <div class="hero-badge">
-          <span class="sparkle">✦</span> POWERED BY OPENROUTER & WIKIPEDIA
-        </div>
-        <h1 id="hero-title">Movie Discovery,<br><em>Intelligently Curated.</em></h1>
+        <p class="hero-eyebrow">Your personal cinema guide</p>
+        <h1 id="hero-title">Find your next <em>great watch.</em></h1>
         <p class="hero-subtitle">
-          Search missing titles live from Wikipedia, generate spoiler-free summaries, and discover recommendations tailored to your mood.
+          Look up any movie or series, save favorites to your watchlist, read quick spoiler-free overviews, and get picks shaped around what you enjoy.
         </p>
 
         <!-- Search Form -->
         <form id="search-form" class="search-bar" role="search" novalidate>
           <div class="search-input-wrap">
-            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -69,15 +181,15 @@
               name="query"
               type="search"
               maxlength="100"
-              placeholder="Search any movie (e.g. Interstellar, 3 Idiots, Oppenheimer)..."
+              placeholder="Search any movie or series (e.g. Interstellar, Breaking Bad, 3 Idiots)..."
               autocomplete="off"
               required
             >
             <button id="search-clear-btn" type="button" class="search-clear" aria-label="Clear search text" hidden>×</button>
           </div>
           <button type="submit" id="search-submit-btn" class="btn-primary">
-            <span>Search Movie</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <span>Search</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
@@ -88,12 +200,12 @@
 
         <!-- Quick Trending Pills -->
         <div class="trending-pills">
-          <span class="trending-label">Trending:</span>
+          <span class="trending-label">Popular searches:</span>
           <button type="button" class="quick-pill" data-search="Interstellar">Interstellar</button>
           <button type="button" class="quick-pill" data-search="The Dark Knight">The Dark Knight</button>
           <button type="button" class="quick-pill" data-search="Inception">Inception</button>
           <button type="button" class="quick-pill" data-search="3 Idiots">3 Idiots</button>
-          <button type="button" class="quick-pill" data-search="Dangal">Dangal</button>
+          <button type="button" class="quick-pill" data-search="Breaking Bad">Breaking Bad</button>
           <button type="button" class="quick-pill" data-search="Parasite">Parasite</button>
           <button type="button" class="quick-pill" data-search="Coco">Coco</button>
         </div>
@@ -101,7 +213,7 @@
     </section>
 
     <!-- Spotlight Banner -->
-    <section id="spotlight-section" class="spotlight-section" aria-label="Featured movie" hidden>
+    <section id="spotlight-section" class="spotlight-section" aria-label="Featured title" hidden>
       <div class="spotlight-card" id="spotlight-card"></div>
     </section>
 
@@ -109,11 +221,11 @@
     <section id="library-section" class="content-section" aria-labelledby="library-heading">
       <div class="section-header">
         <div>
-          <div class="section-tag">EXPLORE COLLECTION</div>
-          <h2 id="library-heading">Movie Library</h2>
+          <p class="section-tag">Your Collection</p>
+          <h2 id="library-heading">Movie &amp; Series Library</h2>
         </div>
         <div class="view-tabs">
-          <button id="tab-all" class="tab-button active" type="button">All Movies</button>
+          <button id="tab-all" class="tab-button active" type="button">All Titles</button>
           <button id="tab-watchlist" class="tab-button" type="button">
             <span>Watchlist</span>
             <span id="tab-watchlist-badge" class="badge">0</span>
@@ -128,7 +240,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input id="library-filter-input" type="text" placeholder="Filter by title, actor, director..." autocomplete="off">
+          <input id="library-filter-input" type="text" placeholder="Filter by movie or series title..." autocomplete="off">
         </div>
 
         <div class="filter-dropdowns">
@@ -147,21 +259,22 @@
           </label>
 
           <label class="filter-field">
-            <span class="filter-label">Min Rating</span>
+            <span class="filter-label">Rating</span>
             <select id="rating-filter">
               <option value="0">Any Rating</option>
-              <option value="7">★ 7.0+</option>
-              <option value="8">★ 8.0+</option>
-              <option value="8.5">★ 8.5+</option>
+              <option value="7">7.0+ ★</option>
+              <option value="8">8.0+ ★</option>
+              <option value="8.5">8.5+ ★</option>
             </select>
           </label>
 
           <label class="filter-field">
-            <span class="filter-label">Sort</span>
+            <span class="filter-label">Sort by</span>
             <select id="sort-filter">
-              <option value="newest">Recently Updated</option>
+              <option value="for_you">Matched to Your Taste</option>
+              <option value="newest">Recently Added</option>
               <option value="rating_desc">Highest Rated</option>
-              <option value="year_desc">Newest Year</option>
+              <option value="year_desc">Newest Release</option>
               <option value="title_asc">Title A–Z</option>
             </select>
           </label>
@@ -172,8 +285,8 @@
 
       <!-- Library Status & Count -->
       <div class="library-meta">
-        <span id="movie-count" class="movie-count-text">Loading movies...</span>
-        <span id="active-filter-indicator" class="active-filter-pill" hidden>Filters applied</span>
+        <span id="movie-count" class="movie-count-text">Loading your library...</span>
+        <span id="active-filter-indicator" class="active-filter-pill" hidden>Filters active</span>
       </div>
 
       <p id="movies-status" class="status-msg" role="status" aria-live="polite"></p>
@@ -182,14 +295,14 @@
       <div id="movie-grid" class="movie-grid" aria-live="polite"></div>
     </section>
 
-    <!-- AI Curator / Movie Matchmaker Section -->
+    <!-- Personalized Recommendations Section -->
     <section id="curator-section" class="curator-section" aria-labelledby="recommend-heading">
       <div class="curator-wrapper">
         <div class="curator-header">
-          <div class="section-tag">✦ AI MOVIE MATCHMAKER</div>
-          <h2 id="recommend-heading">Select Movies You Love — AI Finds What You'll Like</h2>
+          <p class="section-tag">Personalized Picks</p>
+          <h2 id="recommend-heading">Tell us what you love, get tailored recommendations</h2>
           <p class="curator-desc">
-            Choose movies you've enjoyed from our collection. Our AI will analyze your storytelling taste, emotional tone, and pacing to hand-pick your next favorite films.
+            Pick titles you enjoyed, choose a mood or genre, and discover movies and series that fit your taste.
           </p>
         </div>
 
@@ -198,23 +311,24 @@
           <div class="taste-picker-container">
             <div class="taste-picker-header">
               <div>
-                <span class="taste-step-number">STEP 1</span>
-                <strong class="taste-step-title">Select Movies You Like from Our Collection</strong>
-                <p class="taste-step-sub">Click any movie to add or remove it from your taste profile.</p>
+                <span class="taste-step-label">1. Your favorites</span>
+                <strong class="taste-step-title">Select or add movies &amp; series you like</strong>
+                <p class="taste-step-sub">Click titles from your library below, or type any title to add it to your taste list.</p>
               </div>
               <div class="taste-selection-meta">
-                <span id="selected-movies-badge" class="selection-pill">0 movies selected</span>
-                <button id="clear-selected-movies-btn" type="button" class="btn-clear-selection" hidden>Clear Selection</button>
+                <span id="selected-movies-badge" class="selection-pill">0 selected</span>
+                <button id="clear-selected-movies-btn" type="button" class="btn-clear-selection" hidden>Clear all</button>
               </div>
             </div>
 
-            <!-- Search box for movies in selector -->
+            <!-- Search and Add box for movies in selector -->
             <div class="taste-search-bar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input id="taste-movie-search" type="text" placeholder="Search movies to select (e.g. Inception, Dangal, Interstellar, 3 Idiots)..." autocomplete="off">
+              <input id="taste-movie-search" type="text" placeholder="Type a movie or series you love (e.g. Inception, Titanic, RRR)..." autocomplete="off">
+              <button id="taste-add-movie-btn" type="button" class="btn-taste-add" title="Add this title to your taste list">+ Add</button>
             </div>
 
             <!-- Active Selected Movies Tray -->
@@ -228,58 +342,61 @@
 
           <!-- Quick Mood / Theme Presets -->
           <div class="preset-chips-wrap">
-            <span class="preset-label">Or Quick Taste Presets:</span>
+            <span class="preset-label">Quick moods:</span>
             <div class="preset-chips">
-              <button type="button" class="preset-chip" data-mood="Happy" data-genre="Comedy" data-lang="Hindi" data-req="Lighthearted feel-good family laughter">😄 Family Comedy</button>
-              <button type="button" class="preset-chip" data-mood="Excited" data-genre="Sci-Fi" data-lang="English" data-req="Mind-bending plot twists and deep mystery">🧠 Mind-Bending Sci-Fi</button>
-              <button type="button" class="preset-chip" data-mood="Adventurous" data-genre="Action" data-lang="English" data-req="Thrilling cinematic adventure with epic stakes">⚡ Epic Action</button>
-              <button type="button" class="preset-chip" data-mood="Romantic" data-genre="Romance" data-lang="" data-req="Touching romantic journey with memorable characters">❤️ Warm Romance</button>
-              <button type="button" class="preset-chip" data-mood="Emotional" data-genre="Drama" data-lang="" data-req="Inspirational, deeply moving personal story">💔 Heartfelt Drama</button>
+              <button type="button" class="preset-chip" data-mood="Happy" data-genre="Comedy" data-lang="Hindi" data-req="Lighthearted feel-good family laughter">Feel-Good Comedy</button>
+              <button type="button" class="preset-chip" data-mood="Excited" data-genre="Sci-Fi" data-lang="English" data-req="Mind-bending plot twists and deep mystery">Mind-Bending Sci-Fi</button>
+              <button type="button" class="preset-chip" data-mood="Adventurous" data-genre="Action" data-lang="English" data-req="Thrilling cinematic adventure with epic stakes">Epic Action</button>
+              <button type="button" class="preset-chip" data-mood="Romantic" data-genre="Romance" data-lang="" data-req="Touching romantic journey with memorable characters">Warm Romance</button>
+              <button type="button" class="preset-chip" data-mood="Emotional" data-genre="Drama" data-lang="" data-req="Inspirational, deeply moving personal story">Heartfelt Drama</button>
             </div>
           </div>
 
           <!-- Step 2: Extra Preferences (Optional) -->
           <div class="form-row">
             <label class="form-control">
-              <span class="form-label">Current Mood (Optional)</span>
+              <span class="form-label">Mood (Optional)</span>
               <select id="mood">
-                <option value="">Any Mood / Match My Selected Movies</option>
-                <option value="Happy">😄 Happy & Joyful</option>
-                <option value="Emotional">😢 Emotional & Moving</option>
-                <option value="Romantic">❤️ Romantic & Warm</option>
-                <option value="Excited">⚡ Excited & Hyped</option>
-                <option value="Relaxed">🌿 Relaxed & Cozy</option>
-                <option value="Adventurous">🗺️ Adventurous & Wonder</option>
-                <option value="Family">👨‍👩‍👧 Family Friendly</option>
+                <option value="">Any mood</option>
+                <option value="Happy">Happy &amp; Joyful</option>
+                <option value="Emotional">Emotional &amp; Moving</option>
+                <option value="Romantic">Romantic &amp; Warm</option>
+                <option value="Excited">Excited &amp; Tense</option>
+                <option value="Relaxed">Relaxed &amp; Cozy</option>
+                <option value="Adventurous">Adventurous</option>
+                <option value="Family">Family Friendly</option>
               </select>
             </label>
 
             <label class="form-control">
-              <span class="form-label">Preferred Genre (Optional)</span>
+              <span class="form-label">Genre (Optional)</span>
               <input id="preferred-genre" maxlength="60" placeholder="e.g. Science Fiction, Crime, Drama">
             </label>
 
             <label class="form-control">
-              <span class="form-label">Preferred Language (Optional)</span>
+              <span class="form-label">Language (Optional)</span>
               <input id="preferred-language" maxlength="60" placeholder="e.g. Hindi, English, Korean">
             </label>
           </div>
 
           <label class="form-control full-width">
-            <span class="form-label">Describe What You Want (Optional)</span>
+            <span class="form-label">Anything specific you're in the mood for? (Optional)</span>
             <textarea
               id="recommendation-request"
               maxlength="500"
               rows="2"
-              placeholder="e.g. Recommend something thought-provoking with great visuals and emotional depth like Interstellar or Arrival."
+              placeholder="e.g. Something thought-provoking with great visuals and emotional depth like Interstellar or Arrival."
             ></textarea>
           </label>
 
           <div class="curator-actions">
             <button id="recommend-button" class="btn-primary" type="submit">
-              <span id="recommend-btn-label">✦ Analyze Taste & Recommend</span>
+              <span id="recommend-btn-label">Get Recommendations</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
             </button>
-            <span id="recommend-hint" class="curator-hint">Powered by OpenRouter AI + Smart Catalog Taste Matching</span>
           </div>
         </form>
 
@@ -299,7 +416,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <article class="modal-dialog">
       <button class="modal-close-btn" type="button" aria-label="Close dialog" data-close-modal>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
@@ -308,21 +425,22 @@
     </article>
   </div>
 
-  <!-- Toast Container -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
   <!-- Footer -->
   <footer class="site-footer">
     <div class="footer-content">
       <div class="footer-brand">
-        <span class="brand-text">CineSuggest <b>AI</b></span>
-        <p>Intelligent movie discovery, Wikipedia scraping, and spoiler-free AI summaries.</p>
+        <span class="brand-text">CinePass</span>
+        <p>Search any movie or series, build your watchlist, and discover what to watch next.</p>
       </div>
       <div class="footer-meta">
-        <p>© CineSuggest AI • Connected to MongoDB & OpenRouter</p>
+        <p>© CinePass • Personal Movie Buddy</p>
       </div>
     </div>
   </footer>
+  </div><!-- /#app-shell -->
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>

@@ -33,7 +33,7 @@ def as_bool(value: str | None, default: bool = False) -> bool:
 
 
 class Config:
-    APP_NAME = os.getenv("APP_NAME", "CineSuggest AI")
+    APP_NAME = os.getenv("APP_NAME", "CinePass")
     APP_URL = os.getenv("APP_URL", "http://127.0.0.1:5000")
     SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-me")
     DEBUG = as_bool(os.getenv("FLASK_DEBUG"), False)
