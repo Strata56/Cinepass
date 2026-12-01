@@ -42,23 +42,29 @@ cinesuggeset/
 
 ## 🚀 How to Run
 
-1. Open PowerShell or Command Prompt in the project folder:
-   ```powershell
-   cd C:\Users\HP\Downloads\ezyZip\cinesuggeset
+1. Clone the repository and enter the project directory:
+   ```bash
+   git clone https://github.com/Strata56/Cinepass.git
+   cd Cinepass
    ```
 
-2. Activate the virtual environment:
-   ```powershell
-   .\venv\Scripts\activate
+2. Create and activate a virtual environment, then install dependencies:
+   ```bash
+   python -m venv venv
+   # Windows PowerShell: .\venv\Scripts\Activate.ps1
+   # macOS/Linux: source venv/bin/activate
+   pip install -r requirements.txt
    ```
 
-3. Run the server:
-   ```powershell
+3. Copy `.env.example` to `.env` and set your environment variables (such as `MONGODB_URI`).
+
+4. Run the server:
+   ```bash
    python app.py
    ```
    *(For production, use `gunicorn app:app`)*
 
-4. Open your browser and navigate to:
-   ```
+5. Open your browser and navigate to:
+   ```text
    http://127.0.0.1:5000
    ```
