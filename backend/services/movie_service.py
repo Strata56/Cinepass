@@ -16,21 +16,6 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _get_fallback_movies() -> list[dict]:
-    try:
-        from seed_database import MOVIES, make_movie
-        fallback = []
-        for idx, m in enumerate(MOVIES, start=1):
-            doc = make_movie(m)
-            doc["id"] = f"seed_{idx}"
-            doc["_id"] = doc["id"]
-            fallback.append(normalize_movie_data(doc))
-        return fallback
-    except Exception as exc:
-        print(f"[movie_service] Fallback load notice: {exc}", flush=True)
-        return []
-
-
 def _user_liking_score(
     movie: dict,
     liked_titles: set[str],
